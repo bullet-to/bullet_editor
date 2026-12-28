@@ -1955,10 +1955,13 @@ class EditorController<B extends Object, S extends Object, E extends Object>
   /// Called when a prefix widget (bullet, checkbox, etc.) is tapped.
   /// Override or set [onPrefixTap] to customize behavior.
   ///
-  /// Default: toggles checked state for task items, no-op for other types.
+  /// Default: toggles checked state for task items, no-op for other types and
+  /// in a read-only editor.
   spans.PrefixTapCallback? onPrefixTap;
 
-  void _defaultPrefixTap(int flatIndex, TextBlock block) {
+  void _defaultPrefixTap(BuildContext context, int flatIndex, TextBlock block) {
+    final host = context.widget;
+    if (host is EditableText && host.readOnly) return;
     if (block.blockType == BlockType.taskItem) {
       toggleTaskCheckedAt(flatIndex);
     }
@@ -1974,7 +1977,9 @@ class EditorController<B extends Object, S extends Object, E extends Object>
       _document,
       style,
       _schema,
-      onPrefixTap: onPrefixTap ?? _defaultPrefixTap,
+      onPrefixTap:
+          onPrefixTap ??
+          (flatIndex, block) => _defaultPrefixTap(context, flatIndex, block),
     );
   }
 

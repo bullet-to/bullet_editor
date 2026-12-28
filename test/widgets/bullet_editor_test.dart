@@ -234,6 +234,79 @@ void main() {
     });
   });
 
+  group('BulletEditor checkbox tap', () {
+    Future<EditorController> pumpTask(
+      WidgetTester tester, {
+      required bool readOnly,
+    }) async {
+      final controller = EditorController(
+        schema: EditorSchema.standard(),
+        document: Document([
+          TextBlock(
+            id: 'a',
+            blockType: BlockType.taskItem,
+            segments: [const StyledSegment('Buy milk')],
+            metadata: {kCheckedKey: false},
+          ),
+        ]),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BulletEditor(controller: controller, readOnly: readOnly),
+          ),
+        ),
+      );
+      return controller;
+    }
+
+    Finder checkbox() => find.descendant(
+      of: find.byType(EditableText),
+      matching: find.byType(Container),
+    );
+
+    bool isChecked(EditorController controller) =>
+        controller.document.allBlocks.first.metadata[kCheckedKey] == true;
+
+    testWidgets('toggles the task when editable', (tester) async {
+      final controller = await pumpTask(tester, readOnly: false);
+
+      await tester.tap(checkbox().first);
+      await tester.pumpAndSettle();
+
+      expect(isChecked(controller), isTrue);
+    });
+
+    testWidgets('leaves the task unchanged when read-only', (tester) async {
+      final controller = await pumpTask(tester, readOnly: true);
+
+      await tester.tap(checkbox().first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(isChecked(controller), isFalse);
+    });
+
+    testWidgets('still calls a custom onPrefixTap when read-only', (
+      tester,
+    ) async {
+      final controller = await pumpTask(tester, readOnly: true);
+      var taps = 0;
+      controller.onPrefixTap = (_, _) => taps++;
+      // Rebuild the text so the new callback is picked up.
+      controller.value = controller.value.copyWith(
+        selection: const TextSelection.collapsed(offset: 2),
+      );
+      await tester.pump();
+
+      await tester.tap(checkbox().first);
+      await tester.pumpAndSettle();
+
+      expect(taps, 1);
+      expect(isChecked(controller), isFalse);
+    });
+  });
+
   group('BulletEditor Tab indent/outdent', () {
     testWidgets('Tab key indents via onKeyEvent', (tester) async {
       final controller = EditorController(
