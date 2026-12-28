@@ -1,3 +1,9 @@
+## 0.2.3
+
+### Fixes
+- Keyboard shortcuts (Tab, Shift+Enter, formatting, cut, undo/redo) no longer
+  edit a read-only `BulletEditor`. Copy still works, and Tab moves focus.
+
 ## 0.2.2
 
 ### Fixes

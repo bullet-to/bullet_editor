@@ -136,7 +136,7 @@ class _BulletEditorState<B extends Object, S extends Object, E extends Object>
     // Both sit above the TextField so they intercept events that bubble up
     // from EditableText's Focus node, regardless of host app widget tree.
     return Shortcuts(
-      shortcuts: shortcuts,
+      shortcuts: widget.readOnly ? const {} : shortcuts,
       child: Actions(
         actions: {
           // Soft line break.
@@ -157,34 +157,37 @@ class _BulletEditorState<B extends Object, S extends Object, E extends Object>
           // built-in UndoHistory (which doesn't know about our document).
           UndoTextIntent: CallbackAction<UndoTextIntent>(
             onInvoke: (_) {
-              widget.controller.undo();
+              if (!widget.readOnly) widget.controller.undo();
               return null;
             },
           ),
           RedoTextIntent: CallbackAction<RedoTextIntent>(
             onInvoke: (_) {
-              widget.controller.redo();
+              if (!widget.readOnly) widget.controller.redo();
               return null;
             },
           ),
           // Tab → indent (overrides FocusTraversalGroup's NextFocusAction).
-          NextFocusIntent: CallbackAction<NextFocusIntent>(
-            onInvoke: (_) {
-              widget.controller.indent();
-              return null;
-            },
-          ),
+          // Read-only text has nothing to indent, so Tab moves focus as usual.
+          if (!widget.readOnly)
+            NextFocusIntent: CallbackAction<NextFocusIntent>(
+              onInvoke: (_) {
+                widget.controller.indent();
+                return null;
+              },
+            ),
           // Shift+Tab → outdent (overrides PreviousFocusAction).
-          PreviousFocusIntent: CallbackAction<PreviousFocusIntent>(
-            onInvoke: (_) {
-              widget.controller.outdent();
-              return null;
-            },
-          ),
+          if (!widget.readOnly)
+            PreviousFocusIntent: CallbackAction<PreviousFocusIntent>(
+              onInvoke: (_) {
+                widget.controller.outdent();
+                return null;
+              },
+            ),
           // Cmd+C / Cmd+X → rich copy or cut (markdown-encoded).
           CopySelectionTextIntent: CallbackAction<CopySelectionTextIntent>(
             onInvoke: (intent) {
-              if (intent.collapseSelection) {
+              if (intent.collapseSelection && !widget.readOnly) {
                 widget.controller.richCut();
               } else {
                 widget.controller.richCopy();

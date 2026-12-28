@@ -307,6 +307,58 @@ void main() {
     });
   });
 
+  group('BulletEditor read-only keyboard', () {
+    testWidgets('no shortcut edits the document', (tester) async {
+      final schema = EditorSchema.standard();
+      final controller = EditorController(
+        schema: schema,
+        document: MarkdownCodec(schema: schema).decode('- one\n- two'),
+      );
+      addTearDown(controller.dispose);
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BulletEditor(
+              controller: controller,
+              focusNode: focusNode,
+              readOnly: true,
+            ),
+          ),
+        ),
+      );
+      final before = controller.markdown;
+
+      Future<void> press(
+        LogicalKeyboardKey key, {
+        LogicalKeyboardKey? modifier,
+      }) async {
+        focusNode.requestFocus();
+        await tester.pump();
+        controller.value = controller.value.copyWith(
+          selection: TextSelection(
+            baseOffset: controller.text.length - 3,
+            extentOffset: controller.text.length,
+          ),
+        );
+        if (modifier != null) await tester.sendKeyDownEvent(modifier);
+        await tester.sendKeyEvent(key);
+        if (modifier != null) await tester.sendKeyUpEvent(modifier);
+        await tester.pump();
+      }
+
+      await press(LogicalKeyboardKey.tab);
+      expect(controller.markdown, before, reason: 'Tab');
+      await press(LogicalKeyboardKey.enter, modifier: LogicalKeyboardKey.shift);
+      expect(controller.markdown, before, reason: 'Shift+Enter');
+      await press(LogicalKeyboardKey.keyB, modifier: LogicalKeyboardKey.meta);
+      expect(controller.markdown, before, reason: 'Cmd+B');
+      await press(LogicalKeyboardKey.keyX, modifier: LogicalKeyboardKey.meta);
+      expect(controller.markdown, before, reason: 'Cmd+X');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
   group('BulletEditor Tab indent/outdent', () {
     testWidgets('Tab key indents via onKeyEvent', (tester) async {
       final controller = EditorController(
