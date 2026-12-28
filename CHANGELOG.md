@@ -1,3 +1,9 @@
+## 0.2.2
+
+### Fixes
+- Tapping a checkbox in a read-only `BulletEditor` no longer toggles it. A
+  custom `onPrefixTap` is still called.
+
 ## 0.2.1
 
 ### Fixes
